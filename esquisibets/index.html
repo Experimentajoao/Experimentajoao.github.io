@@ -65,10 +65,10 @@ header .in{max-width:560px;margin:0 auto;padding:16px;display:flex;align-items:c
  <div class="card">
   <h3 style="font-size:22px">Como funciona</h3>
   <ol class="rules" style="padding-left:20px;margin:10px 0 0">
-   <li>Todo mundo começa com <b>100 coins</b>.</li>
+   <li>Todo mundo começa com <b>100 esquisiCOINS</b>.</li>
    <li>Quem está fora da quadra aposta no jogo da vez: <b>quem vence</b> e se vence <b>fácil ou apertado</b>.</li>
    <li>Quando o jogo começa, as apostas fecham.</li>
-   <li>No fim do dia, quem tiver mais coins <b>ganha uma cerveja</b> da galera.</li>
+   <li>No fim do dia, quem tiver mais esquisiCOINS <b>ganha uma cerveja</b> da galera.</li>
   </ol>
  </div>
 </div>
@@ -179,7 +179,7 @@ function betDesc(b){const g=GAMES.find(x=>x.id===b.g);return g?`${tn(g[b.side])}
 function draw(){
  const logged=!!me;$("login").classList.toggle("hide",logged);$("app").classList.toggle("hide",!logged);$("who").classList.toggle("hide",!logged);
  if(!logged)return;
- $("whoNm").textContent=me.n;$("whoCo").textContent=balance(me.k)+" coins";
+ $("whoNm").textContent=me.n;$("whoCo").textContent=balance(me.k)+" esquisiCOINS";
  drawGame();drawRank();drawTab();
 }
 function drawGame(){
@@ -191,8 +191,8 @@ function drawGame(){
  // aposta
  const my=bets[g.id+"_"+me.k];let h="";
  if(inGame(g)) h=`<h3 style="font-size:24px">Você está em quadra</h3><p class="small" style="margin:6px 0 0">Aqui ninguém aposta no próprio jogo. Foco no saque e boa sorte.</p>`;
- else if(!open) h=my?`<h3 style="font-size:24px">Sua aposta está valendo</h3><div class="mine"><b>${esc(betDesc(my))}</b><div class="small">${my.st} coins · se acertar, leva ${Math.round(my.st*my.mult)}</div></div>`:`<h3 style="font-size:24px">Apostas fechadas</h3><p class="small" style="margin:6px 0 0">Esse jogo já começou. Espere o próximo.</p>`;
- else if(my&&!sel.edit) h=`<h3 style="font-size:24px">Sua aposta neste jogo</h3><div class="mine"><b>${esc(betDesc(my))}</b><div class="small">${my.st} coins · se acertar, leva ${Math.round(my.st*my.mult)}</div></div><div class="two" style="margin-top:12px"><button class="ghost" id="trocar">Trocar aposta</button><button class="ghost" id="cancelar">Cancelar aposta</button></div>`;
+ else if(!open) h=my?`<h3 style="font-size:24px">Sua aposta está valendo</h3><div class="mine"><b>${esc(betDesc(my))}</b><div class="small">${my.st} esquisiCOINS · se acertar, leva ${Math.round(my.st*my.mult)}</div></div>`:`<h3 style="font-size:24px">Apostas fechadas</h3><p class="small" style="margin:6px 0 0">Esse jogo já começou. Espere o próximo.</p>`;
+ else if(my&&!sel.edit) h=`<h3 style="font-size:24px">Sua aposta neste jogo</h3><div class="mine"><b>${esc(betDesc(my))}</b><div class="small">${my.st} esquisiCOINS · se acertar, leva ${Math.round(my.st*my.mult)}</div></div><div class="two" style="margin-top:12px"><button class="ghost" id="trocar">Trocar aposta</button><button class="ghost" id="cancelar">Cancelar aposta</button></div>`;
  else{
   const bal=balance(me.k,g.id),side=sel.side,m=sel.m,st=Math.min(sel.st,bal);
   const T=s=>`<button class="ch" data-side="${s}" aria-pressed="${side===s}">${esc(NM[g[s][0]])} + ${esc(NM[g[s][1]])}<small>paga ${mult(g,s).toString().replace(".",",")}x</small></button>`;
@@ -201,7 +201,7 @@ function drawGame(){
   <div class="step"><span class="n">1</span><h3>Quem vence?</h3></div><div class="two">${T("a")}${T("b")}</div>
   <div class="step"><span class="n">2</span><h3>Fácil ou apertado?</h3></div><div class="two">${M("f")}${M("p")}</div>
   <div class="step"><span class="n">3</span><h3>Quanto você aposta?</h3></div><div class="four">${STAKES.map(v=>`<button class="ch" data-st="${v}" aria-pressed="${st===v}" ${v>bal?"disabled":""}>${v}</button>`).join("")}</div>
-  <div class="sum">${side&&m?`<b>${esc(tn(g[side]))}</b> vence <b>${MG[m][0].toLowerCase()}</b>. Apostando ${st}, se acertar você leva <b>${Math.round(st*mult(g,side))} coins</b>.`:"Escolha quem vence e se é fácil ou apertado."}</div>
+  <div class="sum">${side&&m?`<b>${esc(tn(g[side]))}</b> vence <b>${MG[m][0].toLowerCase()}</b>. Apostando ${st}, se acertar você leva <b>${Math.round(st*mult(g,side))} esquisiCOINS</b>.`:"Escolha quem vence e se é fácil ou apertado."}</div>
   <button class="big" id="confirma" ${side&&m&&st<=bal&&bal>0?"":"disabled"}>CONFIRMAR APOSTA</button>${sel.edit?'<button class="ghost" id="voltar" style="width:100%;margin-top:8px">Manter a aposta antiga</button>':""}${bal<=0?'<p class="small">Seu saldo zerou. A banca não fia.</p>':""}`;
  }
  $("aposta").innerHTML=h;
@@ -212,7 +212,7 @@ function drawGame(){
   if(await save("bets/"+g.id+"_"+me.k,{u:me.k,n:me.n,g:g.id,side:sel.side,m:sel.m,st,mult:mult(g,sel.side),t:Date.now()})){toast("Aposta confirmada! Boa sorte, ou não.");sel={side:null,m:null,st:10};drawGame()}};
  if($("trocar"))$("trocar").onclick=()=>{sel={side:my.side,m:my.m,st:my.st,edit:true};drawGame()};
  if($("voltar"))$("voltar").onclick=()=>{sel={side:null,m:null,st:10};drawGame()};
- if($("cancelar"))$("cancelar").onclick=async()=>{if(await remove("bets/"+g.id+"_"+me.k))toast("Aposta cancelada. Coins de volta.")};
+ if($("cancelar"))$("cancelar").onclick=async()=>{if(await remove("bets/"+g.id+"_"+me.k))toast("Aposta cancelada. esquisiCOINS de volta.")};
  // quem apostou
  const list=Object.values(bets).filter(b=>b.g===g.id).sort((a,b)=>a.t-b.t);
  $("quem").innerHTML=`<h3 style="font-size:22px">Quem já apostou neste jogo</h3>${open?'<p class="small" style="margin:4px 0 0">Os palpites aparecem quando o jogo começar. Sem copiar a cola.</p>':""}<div class="list">${list.length?list.map(b=>`<div><span>${esc(b.n)}</span><span class="small">${open?"apostou":esc(betDesc(b))+" · "+b.st}</span></div>`).join(""):'<div><span class="small">Ninguém ainda.</span></div>'}</div>`;
@@ -243,10 +243,10 @@ function drawRank(){
  const nameOf=k=>(users[k]&&users[k].n)||(Object.values(bets).find(b=>b.u===k)||{}).n||k;
  const r=[...ks].map(k=>{const mb=Object.values(bets).filter(b=>b.u===k);return{k,n:nameOf(k),b:balance(k),a:mb.filter(b=>won(b)).length,q:mb.filter(b=>won(b)!==null).length}}).sort((x,y)=>y.b-x.b||y.a-x.a);
  const top=r[0],any=Object.keys(bets).length>0;
- $("rank").innerHTML=(any?`<div class="beer"><div style="font-weight:700">QUEM GANHA A CERVEJA, POR ENQUANTO</div><h2>${esc(top.n)} · ${top.b} coins</h2></div>`:`<div class="beer"><div style="font-weight:700">PRÊMIO</div><h2>O melhor apostador ganha uma cerveja</h2></div>`)
+ $("rank").innerHTML=(any?`<div class="beer"><div style="font-weight:700">QUEM GANHA A CERVEJA, POR ENQUANTO</div><h2>${esc(top.n)} · ${top.b} esquisiCOINS</h2></div>`:`<div class="beer"><div style="font-weight:700">PRÊMIO</div><h2>O melhor apostador ganha uma cerveja</h2></div>`)
  +`<div class="card">${r.map((x,i)=>`<div class="rk ${me&&x.k===me.k?"me":""}"><div class="p">${i+1}</div><div><b>${esc(x.n)}</b><div class="small">${x.a} de ${x.q} acertos</div></div><div class="c ${x.b>=START?"w":"l"}">${x.b}</div></div>`).join("")}</div>`;
  const mine=Object.values(bets).filter(b=>me&&b.u===me.k).sort((a,b)=>b.t-a.t);
- $("hist").innerHTML=mine.length?mine.map(b=>{const w=won(b);return`<div><span><b>${esc(betDesc(b))}</b><br><span class="small">Jogo ${GAMES.findIndex(x=>x.id===b.g)+1} · ${b.st} coins</span></span><span class="an ${w?"w":w===false?"l":""}" style="font-size:20px">${w===null?"em jogo":w?"+"+Math.round(b.st*b.mult):"−"+b.st}</span></div>`}).join(""):'<div><span class="small">Nenhuma aposta ainda.</span></div>';
+ $("hist").innerHTML=mine.length?mine.map(b=>{const w=won(b);return`<div><span><b>${esc(betDesc(b))}</b><br><span class="small">Jogo ${GAMES.findIndex(x=>x.id===b.g)+1} · ${b.st} esquisiCOINS</span></span><span class="an ${w?"w":w===false?"l":""}" style="font-size:20px">${w===null?"em jogo":w?"+"+Math.round(b.st*b.mult):"−"+b.st}</span></div>`}).join(""):'<div><span class="small">Nenhuma aposta ainda.</span></div>';
 }
 function drawTab(){
  const s=stats(),o=NM.map((n,i)=>({n,...s[i]})).sort((a,b)=>b.s-a.s||(b.gp-b.gc)-(a.gp-a.gc)||b.gp-a.gp);
