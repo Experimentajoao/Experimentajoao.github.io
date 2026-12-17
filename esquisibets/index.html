@@ -175,7 +175,7 @@ function draw(){
   else j+=`<div class="opts" style="margin-bottom:10px"><label class="small">Games ${esc(tn(g.a))}<br><input id="ga" type="number" min="0" max="7" inputmode="numeric" value="${r.ga??""}" style="width:100%;font:700 22px 'DM Sans';padding:8px;border-radius:10px;border:0;margin-top:4px"></label><label class="small">Games ${esc(tn(g.b))}<br><input id="gb" type="number" min="0" max="7" inputmode="numeric" value="${r.gb??""}" style="width:100%;font:700 22px 'DM Sans';padding:8px;border-radius:10px;border:0;margin-top:4px"></label></div>${CRAZY.map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cz_${k}" style="width:24px;height:24px"> ${esc(l.replace("?",""))}: aconteceu</label>`).join("")}<button class="go" id="jEnd" style="margin-top:10px">ENCERRAR E PAGAR APOSTAS</button><button class="del" id="jBack" style="margin-top:6px">reabrir apostas</button>`;
   $("juiz").innerHTML=j;
   if($("jStart"))$("jStart").onclick=()=>save("games/"+g.id,{st:"rolando",t:Date.now()});
-  if($("jEnd"))$("jEnd").onclick=()=>{const A=parseInt($("ga").value),Bv=parseInt($("gb").value);if(isNaN(A)||isNaN(Bv)||A===Bv){toast("Placar inválido: precisa ter um vencedor");return}const c={};CRAZY.forEach(([k])=>c[k]=$("cz_"+k).checked);save("games/"+g.id,{st:"fim",ga:A,gb:Bv,c,t:Date.now()}).then(()=>toast("Jogo encerrado. Apostas pagas!"))};
+  if($("jEnd"))$("jEnd").onclick=()=>{const A=parseInt($("ga").value),Bv=parseInt($("gb").value);if(isNaN(A)||isNaN(Bv)||A===Bv){toast("Placar inválido: precisa ter um vencedor");return}const c={};CRAZY.forEach(([k])=>c[k]=$("cz_"+k).checked);save("games/"+g.id,{st:"fim",ga:A,gb:Bv,c,t:Date.now()}).then(ok=>ok&&toast("Jogo encerrado. Apostas pagas!"))};
   if($("jBack"))$("jBack").onclick=()=>save("games/"+g.id,{st:"aberto",t:Date.now()});
  }
  drawBets();drawRank();drawTab();
@@ -208,10 +208,10 @@ function drawTab(){
 function openSlip(){$("slip").classList.add("on");$("slipTxt").textContent=pick.l+" @ "+pick.od.toFixed(2);drawStk()}
 function drawStk(){const bal=me===null?0:balance(me);$("stk").innerHTML=STAKES.map(v=>`<button data-v="${v}" aria-pressed="${v===stake}" ${v>bal?"disabled":""}>${v}</button>`).join("");$("stk").querySelectorAll("button").forEach(b=>b.onclick=()=>{stake=+b.dataset.v;drawStk()});$("slipGo").textContent=`APOSTAR ${stake} · PODE LEVAR ${Math.round(stake*pick.od)}`}
 $("slipX").onclick=()=>{pick=null;$("slip").classList.remove("on");draw()};
-$("slipGo").onclick=()=>{if(!pick||me===null)return;const g=GAMES.find(x=>x.id===pick.g);if(((res[g.id]||{}).st||"aberto")!=="aberto"){toast("Apostas fechadas para este jogo");return}if(stake>balance(me)){toast("Saldo insuficiente. A banca não fia.");return}const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);save("bets/"+id,{who:+me,g:pick.g,m:pick.m,k:pick.k,od:pick.od,st:stake,t:Date.now()}).then(()=>{toast("Aposta feita! Boa sorte, ou não.");pick=null;$("slip").classList.remove("on");draw()})};
+$("slipGo").onclick=()=>{if(!pick||me===null)return;const g=GAMES.find(x=>x.id===pick.g);if(((res[g.id]||{}).st||"aberto")!=="aberto"){toast("Apostas fechadas para este jogo");return}if(stake>balance(me)){toast("Saldo insuficiente. A banca não fia.");return}const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);save("bets/"+id,{who:+me,g:pick.g,m:pick.m,k:pick.k,od:pick.od,st:stake,t:Date.now()}).then(ok=>{if(!ok)return;toast("Aposta feita! Boa sorte, ou não.");pick=null;$("slip").classList.remove("on");draw()})};
 // ---- storage: Firebase Realtime Database
 const FB=window.FIREBASE_CONFIG;let fdb=null;
-async function save(path,val){const[c,id]=path.split("/");if(!fdb){(c==="bets"?bets:res)[id]=val;draw();return}try{await fdb.ref(path).set(val)}catch(e){toast("Não deu para salvar. Confira a internet.")}}
+async function save(path,val){const[c,id]=path.split("/");if(!fdb){(c==="bets"?bets:res)[id]=val;draw();return true}try{await fdb.ref(path).set(val);return true}catch(e){toast("A banca recusou: "+(e&&e.code||"erro"));return false}}
 async function remove(path){const[c,id]=path.split("/");if(!fdb){delete(c==="bets"?bets:res)[id];draw();return}try{await fdb.ref(path).remove()}catch(e){toast("Não deu para apagar.")}}
 draw();
 try{firebase.initializeApp(FB);fdb=firebase.database();
