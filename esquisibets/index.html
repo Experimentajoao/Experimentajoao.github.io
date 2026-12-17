@@ -179,7 +179,7 @@ function betDesc(b){const g=GAMES.find(x=>x.id===b.g);return g?`${tn(g[b.side])}
 function draw(){
  const logged=!!me;$("login").classList.toggle("hide",logged);$("app").classList.toggle("hide",!logged);$("who").classList.toggle("hide",!logged);
  if(!logged)return;
- $("whoNm").textContent=me.n;$("whoCo").textContent=balance(me.k)+" esquisiCOINS";
+ $("whoNm").textContent=me.n;$("whoCo").innerHTML=balance(me.k)+'<small style="display:block;font:700 12px DM Sans;letter-spacing:1px">esquisiCOINS</small>';
  drawGame();drawRank();drawTab();
 }
 function drawGame(){
