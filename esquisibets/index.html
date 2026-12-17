@@ -66,8 +66,8 @@ header .in{max-width:560px;margin:0 auto;padding:16px;display:flex;align-items:c
   <h3 style="font-size:22px">Como funciona</h3>
   <ol class="rules" style="padding-left:20px;margin:10px 0 0">
    <li>Todo mundo começa com <b>100 esquisiCOINS</b>.</li>
-   <li>Quem está fora da quadra aposta no jogo da vez: <b>quem vence</b> e se vence <b>fácil ou apertado</b>.</li>
-   <li>Quando o jogo começa, as apostas fecham.</li>
+   <li>Dá para apostar em <b>todos os jogos de uma vez</b>, menos nos seus: <b>quem vence</b> e se vence <b>fácil ou apertado</b>.</li>
+   <li>Pode trocar ou cancelar até o juiz começar aquele jogo. Começou, fechou.</li>
    <li>No fim do dia, quem tiver mais esquisiCOINS <b>ganha uma cerveja</b> da galera.</li>
   </ol>
  </div>
@@ -108,16 +108,27 @@ details.juiz[open] summary::after{content:"–"}
 .score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end;margin:12px 0}
 .score label{font-size:14px;color:var(--mut);font-weight:700}
 .score input{width:100%;font:700 30px Anton;text-align:center;padding:10px;border-radius:14px;border:2px solid var(--card2);background:#0b1326;color:var(--ink);margin-top:6px}
+.stripH{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}
+.stripH b{font-size:15px;color:var(--lime)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.gc{flex:none;min-height:0;min-width:74px;padding:8px 8px;background:var(--card);border:2px solid transparent;border-radius:14px;text-align:center;line-height:1.15}
+.gc .gn{font-family:Anton;font-size:20px;color:var(--ink)}
+.gc .gs{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-top:2px;white-space:nowrap}
+.gc.ok .gs{color:var(--lime)}.gc.todo{border-color:var(--clay)}.gc.todo .gs{color:#ffb38f}
+.gc.done{opacity:.55}.gc.live .gs{color:var(--red)}
+.gc[aria-current=true]{background:var(--lime);border-color:var(--lime)}.gc[aria-current=true] .gn,.gc[aria-current=true] .gs{color:var(--navy)}
 .warn{background:var(--clay2);border-radius:14px;padding:14px;margin-top:12px}.warn .big{font-size:18px}
 </style>
 <div class="hide" id="app">
 <nav>
- <button data-v="jogo" aria-pressed="true">Jogo da vez</button>
+ <button data-v="jogo" aria-pressed="true">Apostar</button>
  <button data-v="ranking" aria-pressed="false">Ranking</button>
  <button data-v="tabela" aria-pressed="false">Tabela</button>
 </nav>
 <div class="wrap">
  <section class="view on" id="v-jogo">
+  <div class="stripH"><b id="prog"></b><span class="small">Toque num jogo para apostar</span></div>
+  <div class="strip" id="strip"></div>
   <div class="match" id="match"></div>
   <div class="card" id="aposta"></div>
   <div class="card" id="quem"></div>
@@ -162,7 +173,7 @@ const tn=t=>NM[t[0]]+" + "+NM[t[1]];
 const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
 const keyOf=s=>norm(s).replace(/^(o|a) /,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const NMK=NM.map(keyOf);
-let bets={},res={},users={},me=null,view="jogo",sel={side:null,m:null,st:10},confirming=null,fdb=null;
+let bets={},res={},users={},me=null,view="jogo",sel={side:null,m:null,st:10},confirming=null,fdb=null,selId=null;
 try{me=JSON.parse(localStorage.getItem("esq_user")||"null")}catch(e){}
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)}
 // ---- regras
@@ -182,16 +193,26 @@ function draw(){
  $("whoNm").textContent=me.n;$("whoCo").innerHTML=balance(me.k)+'<small style="display:block;font:700 12px DM Sans;letter-spacing:1px">esquisiCOINS</small>';
  drawGame();drawRank();drawTab();
 }
+function gStat(g){const r=res[g.id]||{},st=r.st||"aberto";if(st==="fim")return["done",r.ga+" x "+r.gb];if(st==="rolando")return["live","ao vivo"];if(inGame(g))return["","em quadra"];if(bets[g.id+"_"+me.k])return["ok","✓ apostado"];return["todo","apostar"]}
+function nextTodo(after){const i=after?GAMES.indexOf(after):-1;return[...GAMES.slice(i+1),...GAMES.slice(0,i+1)].find(x=>gStat(x)[0]==="todo")}
+function pick(id){selId=id;sel={side:null,m:null,st:10};confirming=null;drawGame();const c=document.querySelector('.gc[aria-current=true]');if(c)c.scrollIntoView({block:"nearest",inline:"center"})}
+function drawStrip(g){
+ const S=GAMES.map(x=>gStat(x)),pode=S.filter(x=>x[0]==="todo"||x[0]==="ok").length,feitas=S.filter(x=>x[0]==="ok").length;
+ $("prog").textContent=pode?`Você apostou em ${feitas} de ${pode} jogos abertos`:"Nenhum jogo aberto para você";
+ $("strip").innerHTML=GAMES.map((x,i)=>`<button class="gc ${S[i][0]}" data-g="${x.id}" aria-current="${g&&x.id===g.id}"><span class="gn">J${i+1}</span><span class="gs">${S[i][1]}</span></button>`).join("");
+ $("strip").querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>pick(b.dataset.g));
+}
 function drawGame(){
- const g=current();
+ const cur=current(),g=GAMES.find(x=>x.id===selId)||cur;
+ drawStrip(g);
  if(!g){$("match").innerHTML='<div class="rd">FIM DO ROLAND ARINOS</div><h2 style="font-size:34px;margin-top:6px">Os 14 jogos acabaram</h2><div class="pill">Veja no ranking quem ganha a cerveja</div>';["aposta","quem","juiz"].forEach(i=>$(i).classList.add("hide"));return}
  ["aposta","quem","juiz"].forEach(i=>$(i).classList.remove("hide"));
  const r=res[g.id]||{},st=r.st||"aberto",open=st==="aberto",idx=GAMES.indexOf(g)+1;
- $("match").innerHTML=`<div class="rd">JOGO ${idx} DE 14 · RODADA ${g.rd}${g.tag?" · "+g.tag.toUpperCase():""}</div><div class="vs"><div class="team">${esc(NM[g.a[0]])}<br>${esc(NM[g.a[1]])}</div><div class="x">X</div><div class="team r">${esc(NM[g.b[0]])}<br>${esc(NM[g.b[1]])}</div></div><div class="pill ${open?"":"off"}">${open?"Apostas abertas":"Bola rolando · apostas fechadas"}</div>`;
+ $("match").innerHTML=`<div class="rd">JOGO ${idx} DE 14 · RODADA ${g.rd}${g.tag?" · "+g.tag.toUpperCase():""}</div><div class="vs"><div class="team">${esc(NM[g.a[0]])}<br>${esc(NM[g.a[1]])}</div><div class="x">X</div><div class="team r">${esc(NM[g.b[0]])}<br>${esc(NM[g.b[1]])}</div></div><div class="pill ${open?"":"off"}">${open?"Apostas abertas até o juiz começar":st==="fim"?"Encerrado · "+r.ga+" x "+r.gb:"Bola rolando · apostas fechadas"}</div>${cur&&g.id!==cur.id?`<div class="small" style="color:var(--ink);margin-top:8px">Jogo da vez agora: J${GAMES.indexOf(cur)+1}</div>`:""}`;
  // aposta
  const my=bets[g.id+"_"+me.k];let h="";
  if(inGame(g)) h=`<h3 style="font-size:24px">Você está em quadra</h3><p class="small" style="margin:6px 0 0">Aqui ninguém aposta no próprio jogo. Foco no saque e boa sorte.</p>`;
- else if(!open) h=my?`<h3 style="font-size:24px">Sua aposta está valendo</h3><div class="mine"><b>${esc(betDesc(my))}</b><div class="small">${my.st} esquisiCOINS · se acertar, leva ${Math.round(my.st*my.mult)}</div></div>`:`<h3 style="font-size:24px">Apostas fechadas</h3><p class="small" style="margin:6px 0 0">Esse jogo já começou. Espere o próximo.</p>`;
+ else if(!open) h=my?`<h3 style="font-size:24px">Sua aposta está valendo</h3><div class="mine"><b>${esc(betDesc(my))}</b><div class="small">${my.st} esquisiCOINS · se acertar, leva ${Math.round(my.st*my.mult)}</div></div>`:`<h3 style="font-size:24px">Apostas fechadas</h3><p class="small" style="margin:6px 0 0">${st==="fim"?"Esse jogo já acabou e você não apostou nele.":"Esse jogo já começou."} Os próximos ainda estão abertos lá em cima.</p>`;
  else if(my&&!sel.edit) h=`<h3 style="font-size:24px">Sua aposta neste jogo</h3><div class="mine"><b>${esc(betDesc(my))}</b><div class="small">${my.st} esquisiCOINS · se acertar, leva ${Math.round(my.st*my.mult)}</div></div><div class="two" style="margin-top:12px"><button class="ghost" id="trocar">Trocar aposta</button><button class="ghost" id="cancelar">Cancelar aposta</button></div>`;
  else{
   const bal=balance(me.k,g.id),side=sel.side,m=sel.m,st=Math.min(sel.st,bal);
@@ -209,14 +230,14 @@ function drawGame(){
  $("aposta").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{sel.m=b.dataset.m;drawGame()});
  $("aposta").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{sel.st=+b.dataset.st;drawGame()});
  if($("confirma"))$("confirma").onclick=async()=>{const bal=balance(me.k,g.id),st=Math.min(sel.st,bal);if(((res[g.id]||{}).st||"aberto")!=="aberto"){toast("O jogo já começou, apostas fechadas");return}
-  if(await save("bets/"+g.id+"_"+me.k,{u:me.k,n:me.n,g:g.id,side:sel.side,m:sel.m,st,mult:mult(g,sel.side),t:Date.now()})){toast("Aposta confirmada! Boa sorte, ou não.");sel={side:null,m:null,st:10};drawGame()}};
+  if(await save("bets/"+g.id+"_"+me.k,{u:me.k,n:me.n,g:g.id,side:sel.side,m:sel.m,st,mult:mult(g,sel.side),t:Date.now()})){sel={side:null,m:null,st:10};const nx=nextTodo(g);if(nx){toast(`Aposta no J${GAMES.indexOf(g)+1} confirmada! Indo para o J${GAMES.indexOf(nx)+1}.`);pick(nx.id)}else{toast("Aposta confirmada! Você apostou em tudo que dava.");drawGame()}}};
  if($("trocar"))$("trocar").onclick=()=>{sel={side:my.side,m:my.m,st:my.st,edit:true};drawGame()};
  if($("voltar"))$("voltar").onclick=()=>{sel={side:null,m:null,st:10};drawGame()};
  if($("cancelar"))$("cancelar").onclick=async()=>{if(await remove("bets/"+g.id+"_"+me.k))toast("Aposta cancelada. esquisiCOINS de volta.")};
  // quem apostou
  const list=Object.values(bets).filter(b=>b.g===g.id).sort((a,b)=>a.t-b.t);
  $("quem").innerHTML=`<h3 style="font-size:22px">Quem já apostou neste jogo</h3>${open?'<p class="small" style="margin:4px 0 0">Os palpites aparecem quando o jogo começar. Sem copiar a cola.</p>':""}<div class="list">${list.length?list.map(b=>`<div><span>${esc(b.n)}</span><span class="small">${open?"apostou":esc(betDesc(b))+" · "+b.st}</span></div>`).join(""):'<div><span class="small">Ninguém ainda.</span></div>'}</div>`;
- drawJuiz(g,r,st);
+ if(cur&&g.id===cur.id){$("juiz").classList.remove("hide");drawJuiz(g,r,st)}else $("juiz").classList.add("hide");
 }
 function drawJuiz(g,r,st){
  let h='<p class="small" style="margin:0 0 12px">Combinem uma pessoa de fora para operar. Ela segue os passos abaixo.</p>';
@@ -236,7 +257,7 @@ function drawJuiz(g,r,st){
  on("jSimStart",async()=>{confirming=null;if(await save("games/"+g.id,{st:"rolando",t:Date.now()}))toast("Apostas fechadas. Bola rolando!")});
  on("jReabre",async()=>{const t=(res[g.id]||{}).t||0;if(Date.now()-t>120000){toast("Só dá para reabrir nos 2 primeiros minutos");return}await save("games/"+g.id,{st:"aberto",t:Date.now()})});
  on("jEnd",()=>{const A=parseInt($("ga").value),B=parseInt($("gb").value);if(isNaN(A)||isNaN(B)||A<0||B<0||A>7||B>7||A===B){toast("Placar inválido: use números de 0 a 7 e precisa ter vencedor");return}confirming={A,B};drawGame()});
- on("jSimEnd",async()=>{const {A,B}=confirming;confirming=null;if(await save("games/"+g.id,{st:"fim",ga:A,gb:B,t:Date.now()})){toast("Jogo encerrado. Apostas pagas!");scrollTo(0,0)}});
+ on("jSimEnd",async()=>{const {A,B}=confirming;confirming=null;if(await save("games/"+g.id,{st:"fim",ga:A,gb:B,t:Date.now()})){selId=null;toast("Jogo encerrado. Apostas pagas!");draw();scrollTo(0,0)}});
 }
 function drawRank(){
  const ks=new Set(Object.values(users).map(u=>u.k));Object.values(bets).forEach(b=>ks.add(b.u));if(me)ks.add(me.k);
