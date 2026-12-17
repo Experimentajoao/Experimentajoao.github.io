@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>esquisiBETs</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1a31;--card:#17264a;--card2:#1f3260;--ink:#fff7e6;--mut:#b9c3dd;--lime:#d9f23a;--clay:#e0662f;--red:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.an{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.5px;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.wrap{max-width:620px;margin:0 auto;padding:0 16px 120px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(160deg,#13203b,#0b1326);border-bottom:4px solid var(--lime);padding:18px 16px 14px}
+header .in{max-width:620px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.logo{font-size:40px;line-height:1}.logo b{color:var(--lime);font-weight:400}
+.sub{color:var(--mut);font-size:14px}
+.me{margin-left:auto;text-align:right}
+.me select{background:var(--card2);color:var(--ink);border:2px solid var(--lime);border-radius:12px;font:600 16px 'DM Sans';padding:8px 10px;min-height:44px;max-width:170px}
+.bal{font-family:Anton;font-size:26px;color:var(--lime);line-height:1.1}
+.status{font-size:13px;color:var(--mut);text-align:center;padding:6px}
+</style>
+<header><div class="in">
+ <div><div class="logo an">esquisi<b>BETs</b></div><div class="sub">A casa oficial do Roland Arinos</div></div>
+ <div class="me"><select id="me" aria-label="Quem é você"></select><div class="bal" id="bal">—</div></div>
+</div></header>
+<div class="status" id="status">Conectando à banca…</div>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 16px;max-width:620px;margin:0 auto}
+nav button{background:var(--card);color:var(--mut);font-weight:700;font-size:14px}
+nav button[aria-pressed=true]{background:var(--lime);color:#13203b}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0}
+.game{background:linear-gradient(160deg,#c9542a,#8f3512);border-radius:20px;padding:18px;margin:12px 0;position:relative;overflow:hidden}
+.game .rd{font-family:Anton;font-size:15px;letter-spacing:2px;color:var(--lime)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:8px}
+.team{font-weight:700;font-size:19px;line-height:1.2}
+.team:last-child{text-align:right}
+.x{font-family:Anton;font-size:34px;color:var(--lime)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#13203b;color:var(--lime);margin-top:10px}
+.mk h3{font-size:20px;margin-bottom:8px}
+.mk .hint{font-size:13px;color:var(--mut);margin:-4px 0 10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{background:var(--card2);color:var(--ink);padding:10px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.opt small{font-size:13px;color:var(--mut);line-height:1.2}
+.opt .od{font-family:Anton;font-size:22px;color:var(--lime)}
+.opt[aria-pressed=true]{background:var(--lime);color:#13203b}.opt[aria-pressed=true] .od,.opt[aria-pressed=true] small{color:#13203b}
+.opt:disabled{opacity:.4;cursor:not-allowed}
+</style>
+<nav>
+ <button data-v="jogo" aria-pressed="true">Jogo</button>
+ <button data-v="minhas" aria-pressed="false">Apostas</button>
+ <button data-v="ranking" aria-pressed="false">Ranking</button>
+ <button data-v="tabela" aria-pressed="false">Tabela</button>
+</nav>
+
+<div class="wrap">
+<section class="view on" id="v-jogo">
+ <div class="game" id="game"></div>
+ <div id="markets"></div>
+ <div class="card" id="juiz"></div>
+</section>
+
+<style>
+.bet{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid #2a3d6b}
+.bet:last-child{border:0}
+.bet .r{text-align:right;font-family:Anton;font-size:18px}
+.w{color:var(--lime)}.l{color:var(--red)}.p{color:var(--mut)}
+.small{font-size:13px;color:var(--mut)}
+.del{background:transparent;color:var(--red);font-size:13px;min-height:32px;padding:0 6px;text-decoration:underline}
+</style>
+<section class="view" id="v-minhas"><div class="card"><h2 style="font-size:26px">Suas apostas</h2><div id="mybets"></div></div><div class="card"><h2 style="font-size:22px">Últimas da galera</h2><div id="feed"></div></div></section>
+
+<style>
+.rk{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #2a3d6b}
+.rk .n{font-family:Anton;font-size:26px;color:var(--mut)}
+.rk .c{font-family:Anton;font-size:24px}
+.crown{background:var(--lime);color:#13203b;border-radius:16px;padding:14px 16px;margin:12px 0}
+.beer{background:var(--clay);border-radius:16px;padding:14px 16px;margin:12px 0}
+.crown h3,.beer h3{font-size:22px}
+</style>
+<section class="view" id="v-ranking"><div id="rank"></div><div class="card small" id="regras"></div></section>
+
+<style>
+.tg{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #2a3d6b;font-size:14px}
+.tg .s{font-family:Anton;font-size:20px;text-align:center;min-width:64px}
+.tg div:last-child{text-align:right}
+.rh{font-family:Anton;color:var(--lime);margin-top:14px;letter-spacing:1px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 4px;text-align:center;border-bottom:1px solid #2a3d6b}th:first-child,td:first-child{text-align:left}
+</style>
+<section class="view" id="v-tabela"><div class="card"><h2 style="font-size:24px">Classificação dos atletas</h2><div id="classif"></div></div><div class="card" id="tab"></div></section>
+</div>
+
+<style>
+.slip{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#0b1326;border-top:3px solid var(--lime);padding:12px 16px calc(12px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .2s}
+.slip.on{transform:none}
+.slip .in{max-width:620px;margin:0 auto}
+.stk{display:flex;gap:6px;margin:10px 0}
+.stk button{flex:1;background:var(--card2);color:var(--ink);font-weight:700}
+.stk button[aria-pressed=true]{background:var(--ink);color:#13203b}
+.go{width:100%;background:var(--lime);color:#13203b;font-family:Anton;font-size:22px;letter-spacing:1px}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--lime);color:#13203b;font-weight:700;padding:10px 18px;border-radius:99px;z-index:20;display:none;max-width:90vw;text-align:center}
+</style>
+<div class="slip" id="slip"><div class="in">
+ <div style="display:flex;justify-content:space-between;gap:10px"><b id="slipTxt"></b><button class="del" id="slipX">cancelar</button></div>
+ <div class="stk" id="stk"></div>
+ <button class="go" id="slipGo">APOSTAR</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const NM=["Latrel","Lesbiquinha 1","Camila","Lesbiquinha 2","A Gata","Adilvano","Robertinho","O Negão"];
+const G=[[[[0,1],[2,3]],[[4,5],[6,7]]],[[[0,2],[4,6]],[[1,3],[5,7]]],[[[0,3],[4,7]],[[1,2],[5,6]]],[[[0,4],[1,5]],[[2,6],[3,7]]],[[[0,6],[3,5]],[[1,7],[2,4]]],[[[0,5],[2,7]],[[1,4],[3,6]]],[[[0,7],[1,6]],[[2,5],[3,4]]]];
+const GAMES=[];G.forEach((r,i)=>r.forEach((m,j)=>GAMES.push({id:"g"+(i+1)+"-"+(j+1),rd:i+1,a:m[0],b:m[1],tag:i==1&&j==1?"A Trégua":i==5&&j==0?"O Clássico":""})));
+const SCORES=[["6-0",9],["6-1",6],["6-2",4.5],["6-3",4],["6-4",4],["7-5",6],["7-6",7]];
+const CRAZY=[["raquete","Alguém culpa a raquete?",1.8,2.0],["linha","Discussão de bola na linha?",1.5,2.6],["revanche","Alguém pede revanche?",2.2,1.6],["grito","Grito ouvido do estacionamento?",1.9,1.9]];
+const START=100, STAKES=[5,10,20,50];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tn=t=>NM[t[0]]+" + "+NM[t[1]];
+let db=null, bets={}, res={}, me=null, view="jogo", pick=null, stake=10;
+try{me=localStorage.getItem("esq_me")}catch(e){}
+// ---- who am I
+$("me").innerHTML='<option value="">Quem é você?</option>'+NM.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join("");
+if(me!==null)$("me").value=me;
+$("me").onchange=e=>{me=e.target.value===""?null:e.target.value;try{localStorage.setItem("esq_me",me??"")}catch(x){}draw()};
+// ---- nav
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id=="v-"+view));scrollTo(0,0)});
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2200)}
+// ---- stats
+function stats(){const s=NM.map(()=>({j:0,s:0,gp:0,gc:0}));for(const g of GAMES){const r=res[g.id];if(!r||r.st!=="fim")continue;const A=+r.ga,B=+r.gb;for(const p of g.a){s[p].j++;s[p].gp+=A;s[p].gc+=B;if(A>B)s[p].s++}for(const p of g.b){s[p].j++;s[p].gp+=B;s[p].gc+=A;if(B>A)s[p].s++}}return s}
+function odds(g){const s=stats(),f=t=>t.reduce((x,p)=>x+s[p].s+1+(s[p].gp-s[p].gc)/40,0);let a=Math.max(.5,f(g.a)),b=Math.max(.5,f(g.b));const pa=a/(a+b);const o=p=>Math.min(6,Math.max(1.15,Math.round(.92/p*20)/20));return[o(pa),o(1-pa)]}
+function current(){return GAMES.find(g=>(res[g.id]||{}).st!=="fim")}
+function won(bt){const r=res[bt.g];if(!r||r.st!=="fim")return null;const A=+r.ga,B=+r.gb;
+ if(bt.m==="v")return(bt.k==="a")===(A>B);
+ if(bt.m==="p"){const [side,sc]=bt.k.split(":");const w=A>B?"a":"b";const s=w==="a"?A+"-"+B:B+"-"+A;return side===w&&sc===s}
+ if(bt.m.startsWith("c_")){const v=!!(r.c||{})[bt.m.slice(2)];return(bt.k==="sim")===v}return false}
+function balance(p){let b=START;for(const bt of Object.values(bets)){if(String(bt.who)!==String(p))continue;b-=bt.st;const w=won(bt);if(w)b+=Math.round(bt.st*bt.od)}return b}
+// ---- render
+function draw(){
+ $("bal").textContent=me===null?"—":balance(me)+" coins";
+ const g=current();
+ if(!g){$("game").innerHTML='<div class="rd">FIM DO ROLAND ARINOS</div><h2 style="font-size:34px;margin-top:6px">Todos os 14 jogos encerrados</h2><div class="pill">Veja o ranking para saber quem paga a cerveja</div>';$("markets").innerHTML="";$("juiz").innerHTML="";}
+ else{
+  const r=res[g.id]||{},st=r.st||"aberto",[oa,ob]=odds(g),inG=me!==null&&[...g.a,...g.b].includes(+me);
+  $("game").innerHTML=`<div class="rd">RODADA ${g.rd} · JOGO ${GAMES.indexOf(g)+1} DE 14${g.tag?" · "+g.tag.toUpperCase():""}</div><div class="vs"><div class="team">${esc(NM[g.a[0]])}<br>${esc(NM[g.a[1]])}</div><div class="x">X</div><div class="team">${esc(NM[g.b[0]])}<br>${esc(NM[g.b[1]])}</div></div><div class="pill">${st==="aberto"?"APOSTAS ABERTAS":"BOLA ROLANDO · APOSTAS FECHADAS"}</div>`;
+  const dis=st!=="aberto"||me===null||inG;
+  const B=(m,k,label,od,sub="")=>{const on=pick&&pick.m===m&&pick.k===k&&pick.g===g.id;return`<button class="opt" data-m="${m}" data-k="${k}" data-od="${od}" data-l="${esc(label)}" aria-pressed="${!!on}" ${dis?"disabled":""}><small>${esc(label)}</small><span class="od">${od.toFixed(2)}</span>${sub}</button>`};
+  let h="";
+  if(me===null)h+='<div class="card" style="border:2px solid var(--lime)"><b>Escolha seu nome lá em cima</b> para apostar. Cada um começa com 100 coins.</div>';
+  else if(inG)h+='<div class="card" style="border:2px solid var(--clay)"><b>Você está em quadra.</b> Foco no jogo: aqui ninguém aposta no próprio set.</div>';
+  h+=`<div class="card mk"><h3>Quem vence o set</h3><div class="opts">${B("v","a",tn(g.a),oa)}${B("v","b",tn(g.b),ob)}</div></div>`;
+  h+=`<div class="card mk"><h3>Placar exato</h3><div class="hint">Do ponto de vista de quem vence.</div>`;
+  for(const side of["a","b"])h+=`<div class="small" style="margin:8px 0 6px">${esc(tn(g[side]))} vence por</div><div class="opts three">${SCORES.map(([s,o])=>B("p",side+":"+s,s,o)).join("")}</div>`;
+  h+=`</div><div class="card mk"><h3>Apostas esquisitas</h3>${CRAZY.map(([k,l,y,n])=>`<div class="small" style="margin:8px 0 6px">${esc(l)}</div><div class="opts">${B("c_"+k,"sim","Sim",y)}${B("c_"+k,"nao","Não",n)}</div>`).join("")}</div>`;
+  $("markets").innerHTML=h;
+  $("markets").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{pick={g:g.id,m:b.dataset.m,k:b.dataset.k,od:+b.dataset.od,l:b.dataset.l};openSlip();draw()});
+  // juiz
+  let j=`<h3 style="font-size:20px">Mesa do juiz</h3><div class="small" style="margin-bottom:10px">Qualquer um de fora pode operar. Ao começar o jogo, as apostas fecham.</div>`;
+  if(st==="aberto")j+=`<button class="go" id="jStart">COMEÇAR O JOGO</button>`;
+  else j+=`<div class="opts" style="margin-bottom:10px"><label class="small">Games ${esc(tn(g.a))}<br><input id="ga" type="number" min="0" max="7" inputmode="numeric" value="${r.ga??""}" style="width:100%;font:700 22px 'DM Sans';padding:8px;border-radius:10px;border:0;margin-top:4px"></label><label class="small">Games ${esc(tn(g.b))}<br><input id="gb" type="number" min="0" max="7" inputmode="numeric" value="${r.gb??""}" style="width:100%;font:700 22px 'DM Sans';padding:8px;border-radius:10px;border:0;margin-top:4px"></label></div>${CRAZY.map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cz_${k}" style="width:24px;height:24px"> ${esc(l.replace("?",""))}: aconteceu</label>`).join("")}<button class="go" id="jEnd" style="margin-top:10px">ENCERRAR E PAGAR APOSTAS</button><button class="del" id="jBack" style="margin-top:6px">reabrir apostas</button>`;
+  $("juiz").innerHTML=j;
+  if($("jStart"))$("jStart").onclick=()=>save("games/"+g.id,{st:"rolando",t:Date.now()});
+  if($("jEnd"))$("jEnd").onclick=()=>{const A=parseInt($("ga").value),Bv=parseInt($("gb").value);if(isNaN(A)||isNaN(Bv)||A===Bv){toast("Placar inválido: precisa ter um vencedor");return}const c={};CRAZY.forEach(([k])=>c[k]=$("cz_"+k).checked);save("games/"+g.id,{st:"fim",ga:A,gb:Bv,c,t:Date.now()}).then(()=>toast("Jogo encerrado. Apostas pagas!"))};
+  if($("jBack"))$("jBack").onclick=()=>save("games/"+g.id,{st:"aberto",t:Date.now()});
+ }
+ drawBets();drawRank();drawTab();
+}
+function desc(bt){const g=GAMES.find(x=>x.id===bt.g);if(!g)return"";let m=bt.m==="v"?"Vence: "+tn(g[bt.k]):bt.m==="p"?tn(g[bt.k.split(":")[0]])+" vence por "+bt.k.split(":")[1]:(CRAZY.find(c=>"c_"+c[0]===bt.m)||[,"?"])[1]+" "+(bt.k==="sim"?"Sim":"Não");return m}
+function drawBets(){
+ const all=Object.entries(bets).sort((a,b)=>b[1].t-a[1].t);
+ const mine=all.filter(([,b])=>me!==null&&String(b.who)===String(me));
+ const row=([id,b],own)=>{const w=won(b),g=GAMES.find(x=>x.id===b.g);const r=w===null?`<span class="p">${b.st} em jogo</span>`:w?`<span class="w">+${Math.round(b.st*b.od)}</span>`:`<span class="l">−${b.st}</span>`;const can=own&&w===null&&((res[b.g]||{}).st||"aberto")==="aberto";return`<div class="bet"><div><b>${esc(desc(b))}</b><div class="small">${own?"":esc(NM[b.who])+" · "}Rodada ${g?g.rd:"?"} · ${b.st} coins a ${b.od.toFixed(2)}${can?` <button class="del" data-id="${esc(id)}">desistir</button>`:""}</div></div><div class="r">${r}</div></div>`};
+ $("mybets").innerHTML=me===null?'<div class="small">Escolha seu nome lá em cima.</div>':mine.length?mine.map(x=>row(x,true)).join(""):'<div class="small">Nenhuma aposta ainda. A banca agradece a prudência.</div>';
+ $("feed").innerHTML=all.length?all.slice(0,25).map(x=>row(x,false)).join(""):'<div class="small">Ninguém apostou ainda.</div>';
+ $("mybets").querySelectorAll(".del").forEach(b=>b.onclick=()=>remove("bets/"+b.dataset.id));
+}
+function drawRank(){
+ const r=NM.map((n,i)=>({n,i,b:balance(i),q:Object.values(bets).filter(x=>x.who==i).length})).sort((a,b)=>b.b-a.b);
+ const top=r[0],low=r[r.length-1],any=Object.keys(bets).length>0;
+ let h="";
+ if(any){h+=`<div class="crown"><div class="small" style="color:#13203b">REI DA BANCA</div><h3>${esc(top.n)} · ${top.b} coins</h3></div><div class="beer"><div class="small" style="color:#fff7e6">PAGA A CERVEJA PARA O REI</div><h3>${esc(low.n)} · ${low.b} coins</h3></div>`}
+ h+=`<div class="card">${r.map((x,k)=>`<div class="rk"><div class="n">${k+1}</div><div><b>${esc(x.n)}</b><div class="small">${x.q} aposta${x.q==1?"":"s"}${x.b<=0?" · QUEBROU: paga uma rodada pra todo mundo":""}</div></div><div class="c ${x.b>=START?"w":"l"}">${x.b}</div></div>`).join("")}</div>`;
+ $("rank").innerHTML=h;
+ $("regras").innerHTML="<b>Regras da casa.</b> Todo mundo começa com 100 coins. Só aposta quem está fora da quadra. Ao começar o jogo, as apostas fecham. No fim do dia, quem tiver menos coins paga uma cerveja para o Rei da Banca. Quem zerar paga uma rodada para todo mundo. A casa não aceita reclamação sobre a raquete.";
+}
+function drawTab(){
+ const s=stats(),o=NM.map((n,i)=>({n,...s[i]})).sort((a,b)=>b.s-a.s||(b.gp-b.gc)-(a.gp-a.gc)||b.gp-a.gp);
+ $("classif").innerHTML=`<table><tr><th>Atleta</th><th>J</th><th>Sets</th><th>Saldo</th></tr>${o.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.j}</td><td><b>${x.s}</b></td><td>${x.gp-x.gc>0?"+":""}${x.gp-x.gc}</td></tr>`).join("")}</table><div class="small" style="margin-top:8px">Campeão: mais sets. Desempate: saldo de games, depois games feitos.</div>`;
+ let h="",rd=0;for(const g of GAMES){if(g.rd!==rd){rd=g.rd;h+=`<div class="rh">RODADA ${rd}</div>`}const r=res[g.id]||{};h+=`<div class="tg"><div>${esc(tn(g.a))}</div><div class="s">${r.st==="fim"?r.ga+" x "+r.gb:r.st==="rolando"?"<span class='w'>AO VIVO</span>":"x"}</div><div>${esc(tn(g.b))}</div></div>`}
+ $("tab").innerHTML=h;
+}
+// ---- slip
+function openSlip(){$("slip").classList.add("on");$("slipTxt").textContent=pick.l+" @ "+pick.od.toFixed(2);drawStk()}
+function drawStk(){const bal=me===null?0:balance(me);$("stk").innerHTML=STAKES.map(v=>`<button data-v="${v}" aria-pressed="${v===stake}" ${v>bal?"disabled":""}>${v}</button>`).join("");$("stk").querySelectorAll("button").forEach(b=>b.onclick=()=>{stake=+b.dataset.v;drawStk()});$("slipGo").textContent=`APOSTAR ${stake} · PODE LEVAR ${Math.round(stake*pick.od)}`}
+$("slipX").onclick=()=>{pick=null;$("slip").classList.remove("on");draw()};
+$("slipGo").onclick=()=>{if(!pick||me===null)return;const g=GAMES.find(x=>x.id===pick.g);if(((res[g.id]||{}).st||"aberto")!=="aberto"){toast("Apostas fechadas para este jogo");return}if(stake>balance(me)){toast("Saldo insuficiente. A banca não fia.");return}const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);save("bets/"+id,{who:+me,g:pick.g,m:pick.m,k:pick.k,od:pick.od,st:stake,t:Date.now()}).then(()=>{toast("Aposta feita! Boa sorte, ou não.");pick=null;$("slip").classList.remove("on");draw()})};
+// ---- storage: Firebase Realtime Database
+const FB=window.FIREBASE_CONFIG;let fdb=null;
+async function save(path,val){const[c,id]=path.split("/");if(!fdb){(c==="bets"?bets:res)[id]=val;draw();return}try{await fdb.ref(path).set(val)}catch(e){toast("Não deu para salvar. Confira a internet.")}}
+async function remove(path){const[c,id]=path.split("/");if(!fdb){delete(c==="bets"?bets:res)[id];draw();return}try{await fdb.ref(path).remove()}catch(e){toast("Não deu para apagar.")}}
+draw();
+try{firebase.initializeApp(FB);fdb=firebase.database();
+ fdb.ref(".info/connected").on("value",s=>{$("status").textContent=s.val()?"Banca ao vivo: todo mundo vê as apostas na hora.":"Sem sinal. As apostas sobem quando a internet voltar."});
+ fdb.ref("bets").on("value",s=>{bets=s.val()||{};draw()});
+ fdb.ref("games").on("value",s=>{res=s.val()||{};draw()});
+}catch(e){$("status").textContent="Não consegui conectar à banca. Recarregue a página."}
+}
+</script>
+</body>
+</html>

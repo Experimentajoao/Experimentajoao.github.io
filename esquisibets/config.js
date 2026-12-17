@@ -1,0 +1,1 @@
+window.FIREBASE_CONFIG={apiKey:"AIzaSyCLBGW5CEPVEGhLc19DX6QL3YpQMhoGkvk",authDomain:"esquisibets.firebaseapp.com",databaseURL:"https://esquisibets-default-rtdb.europe-west1.firebasedatabase.app",projectId:"esquisibets",storageBucket:"esquisibets.firebasestorage.app",messagingSenderId:"418853456415",appId:"1:418853456415:web:100b6c15e44fba10e4232a"};
